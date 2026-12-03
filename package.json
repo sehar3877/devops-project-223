@@ -18,10 +18,10 @@
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
+    "start": "node tools/server.js",
     "build": "node tools/build.js",
     "test": "node --test",
-    "lint": "eslint .",
-    "start": "node tools/server.js"
+    "lint": "eslint ."
   },
   "dependencies": {
     "markdown-it": "^15.0.3"
