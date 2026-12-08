@@ -1,4 +1,4 @@
-# Notes
+# My Notes
 
 - Make rebuilds only what changed
 - Timestamps decide, not contents
