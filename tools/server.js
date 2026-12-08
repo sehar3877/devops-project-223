@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // tools/server.js — serves the built pages over HTTP, the twelve-factor way:
-//   III config from the environment   VII binds the port it is given
-//   VI keeps nothing between requests IX starts fast, stops cleanly
-//   XI logs are one line per event, on standard output
+//   III  config from the environment       VII  binds the port it is given
+//   VI   keeps nothing between requests    IX   starts fast, stops cleanly
+//   XI   logs are one line per event, on standard output
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -22,13 +22,11 @@ function createServer(config) {
     }));
 
     const { pathname } = new URL(req.url, 'http://localhost');
-
     if (pathname === '/health') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ status: 'ok', version, env: config.appEnv }));
       return;
     }
-
     if (pathname === '/') {
       fs.readdir(config.siteDir, (err, names) => {
         const pages = (names || []).filter((n) => n.endsWith('.html'));
@@ -37,7 +35,6 @@ function createServer(config) {
       });
       return;
     }
-
     // basename() keeps only the file name: "/../x" cannot leave siteDir.
     const name = path.basename(pathname);
     fs.readFile(path.join(config.siteDir, name), (err, body) => {
