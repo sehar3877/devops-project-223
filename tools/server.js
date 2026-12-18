@@ -121,6 +121,6 @@ function main(env, exit, makePool) {
 }
 
 if (require.main === module) {
-  main(process.env, (code) => process.exit(code),
+  void main(process.env, (code) => process.exit(code),
     (url) => new (require('pg').Pool)({ connectionString: url }));
 }
