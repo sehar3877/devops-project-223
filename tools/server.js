@@ -122,5 +122,10 @@ function main(env, exit, makePool) {
 
 if (require.main === module) {
   void main(process.env, (code) => process.exit(code),
-    (url) => new (require('pg').Pool)({ connectionString: url }));
+    (url) => {
+      const pool = new (require('pg').Pool)({ connectionString: url });
+      // A restarted database kills idle connections; log it, do not crash.
+      pool.on('error', (err) => log({ msg: 'database connection lost', error: err.message }));
+      return pool;
+    });
 }
