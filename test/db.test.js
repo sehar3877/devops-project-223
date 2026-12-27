@@ -7,8 +7,13 @@ function fakePool() {
   const sql = [];
   return {
     sql,
-    query: async (q) => { sql.push(q); return { rows: [{ n: 7 }] }; },
-    end: async () => sql.push('END'),
+    query: async (q) => {
+      sql.push(q);
+      return { rows: [{ n: 7 }] };
+    },
+    end: async () => {
+      sql.push('END');
+    },
   };
 }
 

@@ -52,7 +52,6 @@ test('only .html files are served', async () => {
   const res = await fetch(`${base}/package.json`);
   assert.strictEqual(res.status, 404);
 });
-
 test('/visits without a database is a 503', async () => {
   const res = await fetch(`${base}/visits`);
   assert.strictEqual(res.status, 503);
