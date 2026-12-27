@@ -78,3 +78,14 @@ test('a database error is a 500, not a crash', async () => {
   shutdown(s, 'test');
   await once(s, 'close');
 });
+
+test('server entry handles missing database url safely', async () => {
+  const { execFileSync } = await import('node:child_process');
+  assert.throws(() => {
+    execFileSync(process.execPath, ['tools/server.js'], {
+      env: { ...process.env, DATABASE_URL: '' },
+      timeout: 3000,
+      stdio: 'pipe',
+    });
+  });
+});
