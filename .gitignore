@@ -1,8 +1,5 @@
-__pycache__/
-*.pyc
-.env
 node_modules/
 out/
-*.tgz
 coverage/
+*.tgz
 .env

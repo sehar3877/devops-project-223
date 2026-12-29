@@ -1,3 +1,9 @@
+# .github/workflows/ci.yml — Lab 08 model answer: Lab 07's, on Node 24, with a
+# smoke test that starts the service and asks it for /health.
+# Four stages, in order:
+#   lint -> test -> analyse -> package
+# Every one of lint, test and analyse must be a REQUIRED check by name:
+# a job skipped because an earlier one failed reports "Success" to GitHub.
 name: CI
 
 on:
@@ -5,7 +11,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: '0 2 * * *'        # 02:00 UTC nightly
+    - cron: '0 2 * * *'
 
 jobs:
   lint:
@@ -40,7 +46,6 @@ jobs:
           name: coverage
           path: coverage/lcov.info
           if-no-files-found: error
-
 
   analyse:
     name: analyse

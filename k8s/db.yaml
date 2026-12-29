@@ -1,4 +1,4 @@
-# k8s/db.yaml — PROVIDED for Lab 11. PostgreSQL, kept simple: one copy, one disk.
+# k8s/db.yaml — PROVIDED in Lab 11. PostgreSQL, kept simple: one copy, one disk.
 # The password comes from the Secret "site-db", never from this file.
 apiVersion: v1
 kind: PersistentVolumeClaim       # Compose's named volume: "I need 1 GiB"
