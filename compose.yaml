@@ -1,4 +1,4 @@
-# compose.yaml - Lab 10: proxy -> app (one or more copies) -> db.
+# compose.yaml — Lab 10 final: proxy -> app (one or more copies) -> db.
 # The password comes from .env, which is never committed.
 services:
   proxy:
@@ -15,27 +15,23 @@ services:
     environment:
       APP_ENV: compose
       DB_URL: postgres://site:${DB_PASSWORD:?set DB_PASSWORD in .env}@db:5432/site
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/health"]
+      interval: 5s
+      retries: 5
     depends_on:
       db:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/visits || exit 1"]
-      interval: 2s
-      timeout: 2s
-      retries: 15
   db:
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: site
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
-      POSTGRES_DB: site
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U site -d site"]
-      interval: 2s
-      timeout: 2s
-      retries: 15
-
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U site -d site"]
+      interval: 5s
+      retries: 10
 volumes:
   pgdata:

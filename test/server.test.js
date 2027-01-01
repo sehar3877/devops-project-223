@@ -52,6 +52,7 @@ test('only .html files are served', async () => {
   const res = await fetch(`${base}/package.json`);
   assert.strictEqual(res.status, 404);
 });
+
 test('/visits without a database is a 503', async () => {
   const res = await fetch(`${base}/visits`);
   assert.strictEqual(res.status, 503);
@@ -75,6 +76,16 @@ test('a database error is a 500, not a crash', async () => {
   await once(s, 'listening');
   const res = await fetch(`http://localhost:${s.address().port}/visits`);
   assert.strictEqual(res.status, 500);
+  shutdown(s, 'test');
+  await once(s, 'close');
+});
+
+test('the banner is shown on the home page, as text', async () => {
+  const s = start({ port: 0, siteDir: os.tmpdir(), appEnv: 'test',
+    banner: 'Tests & <b>trials</b>' });
+  await once(s, 'listening');
+  const res = await fetch(`http://localhost:${s.address().port}/`);
+  assert.match(await res.text(), /Tests &amp; &lt;b>trials/);
   shutdown(s, 'test');
   await once(s, 'close');
 });
