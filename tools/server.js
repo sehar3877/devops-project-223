@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tools/server.js - serves the built pages over HTTP, the twelve-factor way:
+// tools/server.js — serves the built pages over HTTP, the twelve-factor way:
 //   III config from the environment   VII binds the port it is given
 //   VI keeps nothing between requests IX starts fast, stops cleanly
 //   XI logs are one line per event, on standard output
@@ -30,7 +30,6 @@ function createServer(config, counter) {
       res.end(JSON.stringify({ status: 'ok', version, env: config.appEnv }));
       return;
     }
-
     if (pathname === '/visits') {
       if (!counter) return sendJson(res, 503, { error: 'no database configured' });
       // served_by is the container's hostname: which copy answered.
@@ -39,8 +38,7 @@ function createServer(config, counter) {
         (err) => {
           log({ msg: 'database error', error: err.message });
           sendJson(res, 500, { error: 'database unavailable' });
-        },
-      );
+        });
       return;
     }
 
@@ -48,12 +46,14 @@ function createServer(config, counter) {
       fs.readdir(config.siteDir, (err, names) => {
         const pages = (names || []).filter((n) => n.endsWith('.html'));
         const links = pages.map((p) => `<p><a href="/${p}">${p}</a></p>`);
-        sendHtml(res, links.join('\n'));
+        const banner = config.banner
+          ? `<p><strong>${escapeHtml(config.banner)}</strong></p>\n` : '';
+        sendHtml(res, banner + links.join('\n'));
       });
       return;
     }
 
-    // basename() keeps only the file name: "../x" cannot leave siteDir.
+    // basename() keeps only the file name: "/../x" cannot leave siteDir.
     const name = path.basename(pathname);
     fs.readFile(path.join(config.siteDir, name), (err, body) => {
       if (err || !name.endsWith('.html')) {
@@ -66,14 +66,19 @@ function createServer(config, counter) {
   });
 }
 
-function sendHtml(res, body) {
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-  res.end(body);
-}
-
 function sendJson(res, status, body) {
   res.writeHead(status, { 'content-type': 'application/json' });
   res.end(JSON.stringify(body));
+}
+
+// The banner is text from the environment, so "<" must not become a tag.
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+}
+
+function sendHtml(res, body) {
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  res.end(body);
 }
 
 function start(config, counter) {
@@ -94,40 +99,40 @@ function shutdown(server, signal, counter) {
   });
 }
 
-module.exports = { createServer, start, shutdown };
+module.exports = { main, createServer, start, shutdown };
 
-if (require.main === module) {
+function main(env, exit, makePool) {
   let config;
   try {
-    config = loadConfig();
+    config = loadConfig(env);
   } catch (err) {
     console.error(err.message);
-    process.exit(1);
+    exit(1);
+    return Promise.resolve(null);
   }
-
-  let counter = null;
-  if (config.dbUrl) {
-    const { Pool } = require('pg');
-    const pool = new Pool({ connectionString: config.dbUrl });
-    // Without this handler, losing an idle connection crashes the process.
-    // The pool opens a new connection on the next query, so only log it.
-    pool.on('error', (err) => log({
-      msg: 'database connection lost', error: err.message }));
-    counter = visitCounter(pool);
-  }
-
+  const counter = config.dbUrl ? visitCounter(makePool(config.dbUrl)) : null;
   // Fail fast: no database at start-up means exit 1, not a half-working app.
-  Promise.resolve(counter && counter.init()).then(() => {
+  return Promise.resolve(counter && counter.init()).then(() => {
     const server = start(config, counter);
     process.on('SIGTERM', () => shutdown(server, 'SIGTERM', counter));
     process.on('SIGINT', () => shutdown(server, 'SIGINT', counter));
+    return server;
   }, (err) => {
     // "localhost" means two addresses (::1 and 127.0.0.1), so a refusal
     // arrives as one AggregateError holding an error for each.
-    const why = err.errors
-      ? err.errors.map((e) => e.message).join(', ')
-      : err.message;
+    const why = err.errors ? err.errors.map((e) => e.message).join(', ') : err.message;
     console.error(`cannot reach the database: ${why}`);
-    process.exit(1);
+    exit(1);
+    return null;
   });
+}
+
+if (require.main === module) {
+  void main(process.env, (code) => process.exit(code),
+    (url) => {
+      const pool = new (require('pg').Pool)({ connectionString: url });
+      // A restarted database kills idle connections; log it, do not crash.
+      pool.on('error', (err) => log({ msg: 'database connection lost', error: err.message }));
+      return pool;
+    });
 }
