@@ -1,3 +1,7 @@
 # devops-pipeline
 
-Renders Markdown sources into HTML pages.
+Renders Markdown files into HTML pages.
+
+Usage:
+
+    npx devops-build input.md output.html
